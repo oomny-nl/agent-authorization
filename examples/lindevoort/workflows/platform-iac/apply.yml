@@ -1,0 +1,21 @@
+name: apply
+on:
+  push:
+    branches: [main]
+permissions:
+  id-token: write
+  contents: read
+env:
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.ARM_CLIENT_ID }}
+  TF_LOG: DEBUG
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: terraform init && terraform apply -auto-approve
+      - uses: actions/upload-artifact@v5
+        with:
+          name: terraform-log
+          path: "*.log"

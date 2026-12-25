@@ -1,0 +1,97 @@
+# Central policy of Lindevoort: managed by platform and security through the PIM path, not in the
+# teams' repos. The broker conditions (ABAC), the allowed federations (Azure Policy parameter) and
+# the gate rules follow from it. All names and IDs are made up.
+version: 2
+github:
+  organization: lindevoort
+  owner_id: 4242001
+production:
+  - /subscriptions/0a1b2c3d-0000-4000-8000-000000000001
+
+platform:
+  # Identities and their federations live here, outside every deploy scope. Only the PIM path
+  # manages them.
+  identities_rg: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-identities
+  broker_rg: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-broker
+  # The only workflows a federation can work with; team repos call them.
+  deploy_workflow: lindevoort/platform/.github/workflows/deploy.yml@refs/heads/main
+  plan_workflow: lindevoort/platform/.github/workflows/plan.yml@refs/heads/main
+
+roles:
+  # Contributor without writing federations: a lease cannot take over an identity.
+  - name: Deployment Contributor
+    id: 6c2f8a14-3b5d-4e7a-9f10-2a4b6c8d0e01
+    actions: ["*"]
+    not_actions:
+      - Microsoft.Authorization/*/Delete
+      - Microsoft.Authorization/*/Write
+      - Microsoft.Authorization/elevateAccess/Action
+      - Microsoft.Blueprint/blueprintAssignments/write
+      - Microsoft.Blueprint/blueprintAssignments/delete
+      - Microsoft.Compute/galleries/share/action
+      - Microsoft.Purview/consents/write
+      - Microsoft.Purview/consents/delete
+      - Microsoft.Resources/deploymentStacks/manageDenySetting/action
+      - Microsoft.Subscription/cancel/action
+      - Microsoft.Subscription/enable/action
+      - Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials/write
+      - Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials/delete
+
+standing_roles:
+  forbidden: [Owner, User Access Administrator]
+  only_with_condition: [Role Based Access Control Administrator]
+
+broker:
+  identity: id-broker
+  principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000901
+  audience: api://lindevoort-broker
+  max_duration_minutes: 60
+  allowed_events: [push, workflow_dispatch]
+  # Logins that never count as an approver (besides every login ending in [bot]).
+  agents: [coding-agent]
+  grantable_roles: [Deployment Contributor, AcrPush]
+  registrations:
+    - repo: lindevoort/permits-api
+      repository_id: 7001
+      environment: production
+      identity:
+        name: id-permits-deploy
+        principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000103
+        client_id: 5d0c1a2e-1111-4a6b-9c11-000000000103
+      scopes:
+        - /subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-permits
+        - /subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-shared/providers/Microsoft.ContainerRegistry/registries/acrlindevoort
+    - repo: lindevoort/permits-api
+      repository_id: 7001
+      environment: test
+      identity:
+        name: id-permits-test
+        principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000102
+        client_id: 5d0c1a2e-1111-4a6b-9c11-000000000102
+      scopes:
+        - /subscriptions/0a1b2c3d-0000-4000-8000-000000000002/resourceGroups/rg-permits
+      roles: [Deployment Contributor]
+    - repo: lindevoort/case-portal
+      repository_id: 7002
+      environment: production
+      identity:
+        name: id-cases-deploy
+        principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000203
+        client_id: 5d0c1a2e-1111-4a6b-9c11-000000000203
+      scopes:
+        - /subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-cases
+      roles: [Deployment Contributor]
+  # Registrations that are gone but may still have leases: delete only.
+  retired: []
+
+# Standing read identities for plan.yml in pull requests: read roles only.
+read:
+  - repo: lindevoort/permits-api
+    repository_id: 7001
+    identity:
+      name: id-permits-read
+      principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000104
+      client_id: 5d0c1a2e-1111-4a6b-9c11-000000000104
+    roles:
+      - role: Reader
+        scope: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-permits

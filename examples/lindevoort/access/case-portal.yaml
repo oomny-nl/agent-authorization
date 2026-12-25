@@ -1,0 +1,8 @@
+# .github/access.yaml of lindevoort/case-portal.
+requests:
+  deploy-production:
+    environment: production
+    roles:
+      - role: Deployment Contributor
+        scope: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-cases
+    duration_minutes: 20

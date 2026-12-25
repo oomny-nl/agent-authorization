@@ -1,0 +1,36 @@
+{
+  "displayName": "Identities RG contains only identities",
+  "description": "Denies every other resource type in the resource groups with work and broker identities, so that nobody creates compute there and attaches an identity to it. Only user-assigned identities and their federations are allowed. Source: agent-authorization, terraform/policies/identity-types-policy.json.",
+  "mode": "All",
+  "parameters": {
+    "allowedTypes": {
+      "type": "Array",
+      "defaultValue": [
+        "Microsoft.ManagedIdentity/userAssignedIdentities",
+        "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials"
+      ]
+    },
+    "effect": {
+      "type": "String",
+      "allowedValues": ["Audit", "Deny", "Disabled"],
+      "defaultValue": "Deny"
+    }
+  },
+  "policyRule": {
+    "if": {
+      "allOf": [
+        {
+          "field": "type",
+          "notIn": "[parameters('allowedTypes')]"
+        },
+        {
+          "field": "type",
+          "notEquals": "Microsoft.Resources/subscriptions/resourceGroups"
+        }
+      ]
+    },
+    "then": {
+      "effect": "[parameters('effect')]"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+// Expired leases of the broker, without the code of the broker or the cleaner.
+// Source: Azure Resource Graph (authorizationresources), read access on the subscriptions.
+// Expected result: empty. Every row is a lease that the cleaner should have removed.
+// Run it as a scheduled query or as an Azure Monitor alert on Resource Graph; set broker_id to the
+// principal ID of id-broker from policy.yaml.
+// Resource Graph does not know `let`, so the ID is a column. The margin of 10 minutes prevents
+// noise: the cleaner runs every 15 s to a few minutes.
+authorizationresources
+| where type =~ 'microsoft.authorization/roleassignments'
+| extend description = tostring(properties.description)
+| where description startswith 'authorization v=2 '
+| extend
+    broker_id = '9e7f0b3c-2222-4c8d-8e22-000000000901',
+    creator = tostring(properties.createdBy),
+    principal = tostring(properties.principalId),
+    role = tostring(properties.roleDefinitionId),
+    scope = tostring(properties.scope),
+    grant_id = extract(@'grant=([0-9a-f-]{36})', 1, description),
+    run = extract(@'run=(\S+)', 1, description),
+    expires = todatetime(extract(@'expires=(\S+)', 1, description))
+// An assignment with the prefix that does not come from the broker is a signal in itself.
+| extend finding = iff(creator =~ broker_id, 'expired lease', 'forged prefix')
+| where finding == 'forged prefix' or expires < now() - 10m or isnull(expires)
+| project finding, expires, principal, role, scope, grant_id, run, creator, id
+| order by expires asc

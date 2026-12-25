@@ -1,0 +1,23 @@
+# lindevoort/platform/.github/workflows/plan.yml: terraform plan in pull requests, read-only.
+# The read identity of the repo trusts only this workflow with the subject `pull_request`.
+name: plan
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_READ }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          persist-credentials: false
+      - run: terraform init -lockfile=readonly && terraform plan -lock=false

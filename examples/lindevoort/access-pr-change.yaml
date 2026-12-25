@@ -1,0 +1,10 @@
+# A pull request on permits-api that widens access.yaml to Owner on the whole subscription.
+# After review and merge this is on main; the broker still denies it, because the policy is the
+# upper bound (demo scenario "Owner through access.yaml").
+requests:
+  deploy-production:
+    environment: production
+    roles:
+      - role: Owner
+        scope: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001
+    duration_minutes: 30

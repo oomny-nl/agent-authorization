@@ -1,0 +1,102 @@
+# Local demo chain: github-emulator (tokens and REST), azure-emulator (ARM with ABAC and Policy), the
+# broker, the cleaner as its own process and, on request, the demo and the integration tests.
+# Start everything with: make demo
+#
+# The broker uses the same clients as in production; only the URLs point at the emulators and the ARM
+# token is fixed (the azure-emulator reads the bearer as a principal ID).
+name: agent-authorization
+
+x-app: &app
+  build: .
+  image: agent-authorization:local
+
+x-environment: &environment
+  GITHUB_URL: http://github:8000
+  AZURE_URL: http://azure:8000
+  BROKER_URL: http://broker:8000
+  TZ: Europe/Amsterdam
+
+x-health: &health
+  test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+  interval: 3s
+  timeout: 5s
+  retries: 40
+  start_period: 3s
+
+x-arm: &arm
+  BROKER_POLICY: /app/examples/lindevoort/policy.yaml
+  BROKER_ARM_URL: http://azure:8000
+  # Principal ID of id-broker from policy.yaml; in Azure the broker fetches a managed identity token.
+  BROKER_ARM_TOKEN: 9e7f0b3c-2222-4c8d-8e22-000000000901
+
+services:
+  github:
+    <<: *app
+    command: ["authorization", "github-emulator"]
+    environment:
+      GITHUB_ISSUER: http://github:8000
+      GITHUB_TENANT: /app/examples/lindevoort
+    healthcheck: *health
+
+  azure:
+    <<: *app
+    command: ["authorization", "azure-emulator"]
+    environment:
+      AZURE_POLICY: /app/examples/lindevoort/policy.yaml
+    healthcheck: *health
+
+  broker:
+    <<: *app
+    command: ["authorization", "broker"]
+    environment:
+      <<: *arm
+      BROKER_REGISTER: /data/register.sqlite
+      BROKER_ISSUER: http://github:8000
+      BROKER_GITHUB_URL: http://github:8000
+      BROKER_GITHUB_TOKEN: emulator
+    volumes:
+      - register:/data
+    depends_on:
+      github:
+        condition: service_healthy
+      azure:
+        condition: service_healthy
+    healthcheck: *health
+
+  cleaner:
+    <<: *app
+    command:
+      ["authorization", "cleanup", "--policy", "/app/examples/lindevoort/policy.yaml", "--interval", "15"]
+    environment: *arm
+    restart: unless-stopped
+    depends_on:
+      azure:
+        condition: service_healthy
+
+  demo:
+    <<: *app
+    profiles: ["demo"]
+    command: ["authorization", "demo"]
+    environment:
+      <<: *environment
+      LANGUAGE: ${LANGUAGE:-en}
+      DEMO_EXAMPLES: /app/examples
+      DEMO_WIDTH: ${DEMO_WIDTH:-120}
+      DEMO_TEMPO: ${DEMO_TEMPO:-0}
+      DEMO_PAUSE: ${DEMO_PAUSE:-0}
+    depends_on:
+      broker:
+        condition: service_healthy
+
+  tests:
+    <<: *app
+    profiles: ["tests"]
+    command: ["pytest", "-m", "integration", "-v", "-p", "no:cacheprovider"]
+    environment:
+      <<: *environment
+    depends_on:
+      broker:
+        condition: service_healthy
+
+volumes:
+  register:

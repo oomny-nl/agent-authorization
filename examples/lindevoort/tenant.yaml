@@ -1,0 +1,183 @@
+# Fictional tenant snapshot of the municipality of Lindevoort. All names, IDs and people are made
+# up. The pattern follows what is common in large Azure environments: one shared template that gives
+# every repo an Owner identity, federations that also trust pull requests, and environments without
+# reviewers. This is the situation before the broker is introduced.
+name: lindevoort
+timestamp: "2026-10-21T09:00:00Z"
+github:
+  organization: lindevoort
+  owner_id: 4242001
+  settings:
+    members_create_repos: true
+    default_repo_permission: write
+    immutable: false
+  repos:
+    - name: lindevoort/platform
+      id: 7000
+      team: platform
+      reviews_on_default: 2
+      writers: [jesse, kim, lars]
+      admins: [jesse]
+    - name: lindevoort/permits-api
+      id: 7001
+      team: permits
+      reviews_on_default: 1
+      environments:
+        - {name: production, reviewers: [anouk], branches: [main]}
+        - {name: test, reviewers: [], branches: []}
+      writers: [anouk, bram, chris, daan, eva, "coding-agent[bot]"]
+      admins: [eva]
+      variables:
+        AZURE_CLIENT_ID_PROD: 5d0c1a2e-1111-4a6b-9c11-000000000101
+        AZURE_CLIENT_ID_TEST: 5d0c1a2e-1111-4a6b-9c11-000000000102
+        AZURE_CLIENT_ID_DEPLOY: 5d0c1a2e-1111-4a6b-9c11-000000000103
+    - name: lindevoort/case-portal
+      id: 7002
+      team: cases
+      reviews_on_default: 1
+      environments:
+        - {name: production, reviewers: [], branches: []}
+      writers: [fleur, gijs, hanna, ivo, "coding-agent[bot]"]
+      admins: [gijs]
+      variables:
+        AZURE_CLIENT_ID: 5d0c1a2e-1111-4a6b-9c11-000000000201
+    - name: lindevoort/platform-iac
+      id: 7003
+      team: platform
+      reviews_on_default: 0
+      writers: [jesse, kim, lars, eva]
+      admins: [jesse]
+      variables:
+        ARM_CLIENT_ID: 5d0c1a2e-1111-4a6b-9c11-000000000301
+
+scopes:
+  - {path: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001, name: lindevoort-production, environment: production}
+  - {path: /subscriptions/0a1b2c3d-0000-4000-8000-000000000002, name: lindevoort-test, environment: test}
+
+identities:
+  - name: id-permits-prod
+    id: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-permits/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-permits-prod
+    client_id: 5d0c1a2e-1111-4a6b-9c11-000000000101
+    principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000101
+    team: permits
+    environment: production
+    federations:
+      - {name: github-pr, issuer: "https://token.actions.githubusercontent.com", subject: "repo:lindevoort/permits-api:pull_request"}
+      - {name: github-pr-id, issuer: "https://token.actions.githubusercontent.com", subject: "repo:lindevoort@4242001/permits-api@7001:pull_request"}
+      - {name: github-production, issuer: "https://token.actions.githubusercontent.com", subject: "repo:lindevoort/permits-api:environment:production"}
+    assignments:
+      - {role: Owner, scope: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001}
+  - name: id-permits-test
+    client_id: 5d0c1a2e-1111-4a6b-9c11-000000000102
+    principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000102
+    team: permits
+    environment: test
+    federations:
+      - {name: github-test, issuer: "https://token.actions.githubusercontent.com", subject: "repo:lindevoort/permits-api:environment:test"}
+    assignments:
+      - {role: Contributor, scope: /subscriptions/0a1b2c3d-0000-4000-8000-000000000002}
+      - {role: AcrPush, scope: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-shared/providers/Microsoft.ContainerRegistry/registries/acrlindevoort}
+  - name: id-permits-deploy
+    client_id: 5d0c1a2e-1111-4a6b-9c11-000000000103
+    principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000103
+    team: permits
+    environment: production
+    federations:
+      - {name: deploy-production, issuer: "https://token.actions.githubusercontent.com", subject: "repo:lindevoort@4242001/permits-api@7001:environment:production:job_workflow_ref:lindevoort/platform/.github/workflows/deploy.yml@refs/heads/main"}
+  - name: id-cases-prod
+    id: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-cases/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-cases-prod
+    client_id: 5d0c1a2e-1111-4a6b-9c11-000000000201
+    principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000201
+    team: cases
+    environment: production
+    federations:
+      - {name: github-production, issuer: "https://token.actions.githubusercontent.com", subject: "repo:lindevoort/case-portal:environment:production"}
+    assignments:
+      - {role: Owner, scope: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001}
+      - {role: Storage Account Contributor, scope: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-tfstate}
+  - name: id-cases-data
+    client_id: 5d0c1a2e-1111-4a6b-9c11-000000000202
+    principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000202
+    team: cases
+    environment: production
+    federations:
+      - {name: github-pr, issuer: "https://token.actions.githubusercontent.com", subject: "repo:lindevoort/case-portal:pull_request"}
+    assignments:
+      - {role: Contributor, scope: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-cases-data}
+  - name: id-platform-iac
+    client_id: 5d0c1a2e-1111-4a6b-9c11-000000000301
+    principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000301
+    team: platform
+    environment: production
+    federations:
+      - {name: github-main, issuer: "https://token.actions.githubusercontent.com", subject: "repo:lindevoort/platform-iac:ref:refs/heads/main"}
+    assignments:
+      - {role: Owner, scope: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001}
+  - name: id-shared-template
+    client_id: 5d0c1a2e-1111-4a6b-9c11-000000000401
+    principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000401
+    team: platform
+    environment: production
+    federations:
+      - name: github-org
+        issuer: "https://token.actions.githubusercontent.com"
+        expression: "claims['sub'] matches 'repo:lindevoort/*' and claims['repository_owner_id'] eq '4242001'"
+    assignments:
+      - {role: Owner, scope: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001}
+  # The test app reads secrets from the production vault: whoever may deploy in test runs as this.
+  - name: id-permits-runtime-test
+    client_id: 5d0c1a2e-1111-4a6b-9c11-000000000105
+    principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000105
+    team: permits
+    environment: test
+    assignments:
+      - {role: Key Vault Secrets User, scope: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-shared/providers/Microsoft.KeyVault/vaults/kv-lindevoort}
+
+# Compute that runs as an identity (Container Apps, VMs, Functions).
+attachments:
+  - resource: /subscriptions/0a1b2c3d-0000-4000-8000-000000000002/resourceGroups/rg-permits/providers/Microsoft.App/containerApps/ca-permits-api
+    principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000105
+
+# App registrations, service principals and agents in Entra ID. Metadata only: of a secret or
+# certificate the name and the dates, of owners and sponsors the number. Null: could not be read.
+directory:
+  - name: permits-letters
+    kind: app
+    client_id: 5d0c1a2e-1111-4a6b-9c11-000000000501
+    principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000501
+    owners: 0
+    federations: 0
+    credentials:
+      - {kind: secret, name: letters 2025, start: "2025-03-01T08:00:00Z", end: "2027-03-01T08:00:00Z"}
+    assignments:
+      - {role: Key Vault Secrets User, scope: /subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-shared/providers/Microsoft.KeyVault/vaults/kv-lindevoort}
+  - name: cases-archive
+    kind: app
+    client_id: 5d0c1a2e-1111-4a6b-9c11-000000000502
+    principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000502
+    owners: 2
+    federations: 1
+    credentials:
+      - {kind: certificate, name: CN=cases-archive, start: "2025-09-30T08:00:00Z", end: "2026-09-30T08:00:00Z"}
+  - name: case-portal-sso
+    kind: spn
+    client_id: 5d0c1a2e-1111-4a6b-9c11-000000000503
+    principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000503
+    owners: 1
+    credentials:
+      - {kind: certificate, name: CN=case-portal-sso, start: "2023-11-10T08:00:00Z", end: "2026-11-10T08:00:00Z"}
+  - name: intake-agents
+    kind: blueprint
+    client_id: 5d0c1a2e-1111-4a6b-9c11-000000000504
+    principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000504
+    sponsors: 1
+    federations: 1
+    credentials: []
+  - {name: permits-intake-agent, kind: agent, principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000505, sponsors: 0}
+  - {name: cases-summary-agent, kind: agent, principal_id: 9e7f0b3c-2222-4c8d-8e22-000000000506, sponsors: null}
+
+coverage:
+  apps: true
+  agents: true
+  notes:
+    - Azure DevOps service connections were not collected.

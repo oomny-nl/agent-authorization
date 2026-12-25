@@ -1,0 +1,259 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.16.6",
+  "planned_values": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "azurerm_user_assigned_identity.permits_api",
+          "mode": "managed",
+          "type": "azurerm_user_assigned_identity",
+          "name": "permits_api",
+          "values": {
+            "name": "id-permits-deploy",
+            "location": "westeurope",
+            "resource_group_name": "rg-permits",
+            "tags": {
+              "environment": "production"
+            }
+          }
+        },
+        {
+          "address": "azurerm_federated_identity_credential.permits_pr",
+          "mode": "managed",
+          "type": "azurerm_federated_identity_credential",
+          "name": "permits_pr",
+          "values": {
+            "name": "github-pr",
+            "resource_group_name": "rg-identities",
+            "issuer": "https://token.actions.githubusercontent.com",
+            "subject": "repo:lindevoort@4242001/permits-api@7001:pull_request",
+            "audience": [
+              "api://AzureADTokenExchange"
+            ]
+          }
+        },
+        {
+          "address": "azapi_resource.org_federation",
+          "mode": "managed",
+          "type": "azapi_resource",
+          "name": "org_federation",
+          "values": {
+            "type": "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2025-01-31-preview",
+            "name": "github-org",
+            "parent_id": "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-identities/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-cases-deploy",
+            "body": {
+              "properties": {
+                "issuer": "https://token.actions.githubusercontent.com",
+                "audiences": [
+                  "api://AzureADTokenExchange"
+                ],
+                "claimsMatchingExpression": {
+                  "value": "claims['sub'] matches 'repo:lindevoort/*'",
+                  "languageVersion": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "address": "azurerm_role_assignment.deploy_owner",
+          "mode": "managed",
+          "type": "azurerm_role_assignment",
+          "name": "deploy_owner",
+          "values": {
+            "scope": "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001",
+            "role_definition_name": "Owner",
+            "principal_id": "9e7f0b3c-2222-4c8d-8e22-000000000103",
+            "principal_type": "ServicePrincipal"
+          }
+        },
+        {
+          "address": "azurerm_role_assignment.unknown",
+          "mode": "managed",
+          "type": "azurerm_role_assignment",
+          "name": "unknown",
+          "values": {
+            "scope": "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-cases",
+            "role_definition_name": "Contributor",
+            "principal_type": "ServicePrincipal"
+          }
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "azurerm_user_assigned_identity.permits_api",
+      "mode": "managed",
+      "type": "azurerm_user_assigned_identity",
+      "name": "permits_api",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "id-permits-deploy",
+          "location": "westeurope",
+          "resource_group_name": "rg-permits",
+          "tags": {
+            "environment": "production"
+          }
+        },
+        "after_unknown": {
+          "id": true,
+          "principal_id": true,
+          "client_id": true
+        }
+      }
+    },
+    {
+      "address": "azurerm_federated_identity_credential.permits_pr",
+      "mode": "managed",
+      "type": "azurerm_federated_identity_credential",
+      "name": "permits_pr",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "github-pr",
+          "resource_group_name": "rg-identities",
+          "issuer": "https://token.actions.githubusercontent.com",
+          "subject": "repo:lindevoort@4242001/permits-api@7001:pull_request",
+          "audience": [
+            "api://AzureADTokenExchange"
+          ]
+        },
+        "after_unknown": {
+          "id": true,
+          "parent_id": true
+        }
+      }
+    },
+    {
+      "address": "azapi_resource.org_federation",
+      "mode": "managed",
+      "type": "azapi_resource",
+      "name": "org_federation",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "type": "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2025-01-31-preview",
+          "name": "github-org",
+          "parent_id": "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-identities/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-cases-deploy",
+          "body": {
+            "properties": {
+              "issuer": "https://token.actions.githubusercontent.com",
+              "audiences": [
+                "api://AzureADTokenExchange"
+              ],
+              "claimsMatchingExpression": {
+                "value": "claims['sub'] matches 'repo:lindevoort/*'",
+                "languageVersion": 1
+              }
+            }
+          }
+        },
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "azurerm_role_assignment.deploy_owner",
+      "mode": "managed",
+      "type": "azurerm_role_assignment",
+      "name": "deploy_owner",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "scope": "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001",
+          "role_definition_name": "Owner",
+          "principal_id": "9e7f0b3c-2222-4c8d-8e22-000000000103",
+          "principal_type": "ServicePrincipal"
+        },
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "azurerm_role_assignment.unknown",
+      "mode": "managed",
+      "type": "azurerm_role_assignment",
+      "name": "unknown",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "scope": "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-cases",
+          "role_definition_name": "Contributor",
+          "principal_type": "ServicePrincipal"
+        },
+        "after_unknown": {
+          "id": true,
+          "principal_id": true
+        }
+      }
+    }
+  ],
+  "configuration": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "azurerm_user_assigned_identity.permits_api",
+          "mode": "managed",
+          "type": "azurerm_user_assigned_identity",
+          "name": "permits_api",
+          "expressions": {}
+        },
+        {
+          "address": "azurerm_federated_identity_credential.permits_pr",
+          "mode": "managed",
+          "type": "azurerm_federated_identity_credential",
+          "name": "permits_pr",
+          "expressions": {
+            "parent_id": {
+              "references": [
+                "azurerm_user_assigned_identity.permits_api.id",
+                "azurerm_user_assigned_identity.permits_api"
+              ]
+            }
+          }
+        },
+        {
+          "address": "azapi_resource.org_federation",
+          "mode": "managed",
+          "type": "azapi_resource",
+          "name": "org_federation",
+          "expressions": {}
+        },
+        {
+          "address": "azurerm_role_assignment.deploy_owner",
+          "mode": "managed",
+          "type": "azurerm_role_assignment",
+          "name": "deploy_owner",
+          "expressions": {}
+        },
+        {
+          "address": "azurerm_role_assignment.unknown",
+          "mode": "managed",
+          "type": "azurerm_role_assignment",
+          "name": "unknown",
+          "expressions": {}
+        }
+      ]
+    }
+  }
+}

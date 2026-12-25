@@ -1,0 +1,171 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.16.6",
+  "planned_values": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "azurerm_user_assigned_identity.permits_deploy",
+          "mode": "managed",
+          "type": "azurerm_user_assigned_identity",
+          "name": "permits_deploy",
+          "values": {
+            "name": "id-permits-deploy",
+            "location": "westeurope",
+            "resource_group_name": "rg-identities",
+            "tags": {
+              "environment": "production"
+            },
+            "id": "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-identities/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-permits-deploy",
+            "principal_id": "9e7f0b3c-2222-4c8d-8e22-000000000103",
+            "client_id": "5d0c1a2e-1111-4a6b-9c11-000000000103"
+          }
+        },
+        {
+          "address": "azurerm_federated_identity_credential.permits_deploy",
+          "mode": "managed",
+          "type": "azurerm_federated_identity_credential",
+          "name": "permits_deploy",
+          "values": {
+            "name": "github-production",
+            "resource_group_name": "rg-identities",
+            "issuer": "https://token.actions.githubusercontent.com",
+            "subject": "repo:lindevoort@4242001/permits-api@7001:environment:production:job_workflow_ref:lindevoort/platform/.github/workflows/deploy.yml@refs/heads/main",
+            "audience": [
+              "api://AzureADTokenExchange"
+            ],
+            "parent_id": "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-identities/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-permits-deploy"
+          }
+        },
+        {
+          "address": "azurerm_role_assignment.permits_read",
+          "mode": "managed",
+          "type": "azurerm_role_assignment",
+          "name": "permits_read",
+          "values": {
+            "scope": "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-permits",
+            "role_definition_name": "Reader",
+            "principal_id": "9e7f0b3c-2222-4c8d-8e22-000000000104",
+            "principal_type": "ServicePrincipal"
+          }
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "azurerm_user_assigned_identity.permits_deploy",
+      "mode": "managed",
+      "type": "azurerm_user_assigned_identity",
+      "name": "permits_deploy",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "name": "id-permits-deploy",
+          "location": "westeurope",
+          "resource_group_name": "rg-identities",
+          "tags": {
+            "environment": "production"
+          },
+          "id": "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-identities/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-permits-deploy",
+          "principal_id": "9e7f0b3c-2222-4c8d-8e22-000000000103",
+          "client_id": "5d0c1a2e-1111-4a6b-9c11-000000000103"
+        },
+        "after": {
+          "name": "id-permits-deploy",
+          "location": "westeurope",
+          "resource_group_name": "rg-identities",
+          "tags": {
+            "environment": "production"
+          },
+          "id": "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-identities/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-permits-deploy",
+          "principal_id": "9e7f0b3c-2222-4c8d-8e22-000000000103",
+          "client_id": "5d0c1a2e-1111-4a6b-9c11-000000000103"
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "azurerm_federated_identity_credential.permits_deploy",
+      "mode": "managed",
+      "type": "azurerm_federated_identity_credential",
+      "name": "permits_deploy",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "name": "github-production",
+          "resource_group_name": "rg-identities",
+          "issuer": "https://token.actions.githubusercontent.com",
+          "subject": "repo:lindevoort@4242001/permits-api@7001:environment:production:job_workflow_ref:lindevoort/platform/.github/workflows/deploy.yml@refs/heads/main",
+          "audience": [
+            "api://AzureADTokenExchange"
+          ],
+          "parent_id": "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-identities/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-permits-deploy"
+        },
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "azurerm_role_assignment.permits_read",
+      "mode": "managed",
+      "type": "azurerm_role_assignment",
+      "name": "permits_read",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "scope": "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-permits",
+          "role_definition_name": "Reader",
+          "principal_id": "9e7f0b3c-2222-4c8d-8e22-000000000104",
+          "principal_type": "ServicePrincipal"
+        },
+        "after_unknown": {
+          "id": true
+        }
+      }
+    }
+  ],
+  "configuration": {
+    "root_module": {
+      "resources": [
+        {
+          "address": "azurerm_user_assigned_identity.permits_deploy",
+          "mode": "managed",
+          "type": "azurerm_user_assigned_identity",
+          "name": "permits_deploy",
+          "expressions": {}
+        },
+        {
+          "address": "azurerm_federated_identity_credential.permits_deploy",
+          "mode": "managed",
+          "type": "azurerm_federated_identity_credential",
+          "name": "permits_deploy",
+          "expressions": {
+            "parent_id": {
+              "references": [
+                "azurerm_user_assigned_identity.permits_deploy.id",
+                "azurerm_user_assigned_identity.permits_deploy"
+              ]
+            }
+          }
+        },
+        {
+          "address": "azurerm_role_assignment.permits_read",
+          "mode": "managed",
+          "type": "azurerm_role_assignment",
+          "name": "permits_read",
+          "expressions": {}
+        }
+      ]
+    }
+  }
+}

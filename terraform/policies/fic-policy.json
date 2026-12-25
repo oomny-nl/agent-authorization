@@ -1,0 +1,54 @@
+{
+  "displayName": "Federations only as registered in the central policy",
+  "description": "Denies every federated identity credential on a user-assigned managed identity, unless the combination of identity, issuer and subject is in the parameter, with only the Entra audience and without a flexible expression. Source: agent-authorization, terraform/policies/fic-policy.json.",
+  "mode": "All",
+  "parameters": {
+    "allowedFederations": {
+      "type": "Array",
+      "metadata": {
+        "displayName": "Allowed federations",
+        "description": "Keys '<identity resource ID in lower case>|<issuer>|<subject>', generated with `authorization policy federations`."
+      }
+    },
+    "effect": {
+      "type": "String",
+      "allowedValues": ["Audit", "Deny", "Disabled"],
+      "defaultValue": "Deny"
+    }
+  },
+  "policyRule": {
+    "if": {
+      "allOf": [
+        {
+          "field": "type",
+          "equals": "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials"
+        },
+        {
+          "anyOf": [
+            {
+              "field": "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials/claimsMatchingExpression.value",
+              "exists": true
+            },
+            {
+              "value": "[contains(parameters('allowedFederations'), concat(toLower(concat(resourceGroup().id, '/providers/microsoft.managedidentity/userassignedidentities/', first(split(field('fullName'), '/')))), '|', field('Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials/issuer'), '|', field('Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials/subject')))]",
+              "equals": false
+            },
+            {
+              "count": {
+                "field": "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials/audiences[*]",
+                "where": {
+                  "value": "[contains(createArray('api://AzureADTokenExchange'), current('Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials/audiences[*]'))]",
+                  "equals": false
+                }
+              },
+              "greater": 0
+            }
+          ]
+        }
+      ]
+    },
+    "then": {
+      "effect": "[parameters('effect')]"
+    }
+  }
+}

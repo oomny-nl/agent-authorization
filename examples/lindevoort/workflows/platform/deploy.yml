@@ -1,0 +1,63 @@
+# lindevoort/platform/.github/workflows/deploy.yml: the only workflow a team deploys with.
+# Every federation in Azure trusts only this workflow on main (job_workflow_ref in the subject).
+# Changes need a review by platform and security; the contract is in DESIGN.md (M15).
+name: deploy
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      contains(fromJSON('["push","workflow_dispatch"]'), github.event_name) &&
+      contains(fromJSON('["test","production"]'), inputs.environment)
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ github.repository }}-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - id: lease
+        name: Request a lease from the broker
+        env:
+          BROKER: https://broker.lindevoort.example
+          REQUEST: deploy-${{ inputs.environment }}
+        run: |
+          set -euo pipefail
+          token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://lindevoort-broker" | jq -r .value)
+          response=$(curl -fsS -X POST "$BROKER/grant" \
+            -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+            -d "$(jq -n --arg r "$REQUEST" '{request: $r}')")
+          echo "client-id=$(jq -r .client_id <<<"$response")" >> "$GITHUB_OUTPUT"
+          echo "grant=$(jq -r .grant <<<"$response")" >> "$GITHUB_OUTPUT"
+      - name: Log in to Azure with the identity of this environment
+        uses: azure/login@a457da9ea143d694b1b9c7c869ebb04ebe844ef5
+        with:
+          client-id: ${{ steps.lease.outputs.client-id }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - name: Check out the code of this run
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Deploy
+        run: ./deploy.sh "${{ inputs.environment }}"
+      - id: revoke
+        name: Revoke the lease
+        if: always() && steps.lease.outputs.grant != ''
+        run: |
+          set -euo pipefail
+          token=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://lindevoort-broker" | jq -r .value)
+          curl -fsS -X POST https://broker.lindevoort.example/revoke \
+            -H "Authorization: Bearer $token"

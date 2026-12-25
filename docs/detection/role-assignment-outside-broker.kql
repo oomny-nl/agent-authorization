@@ -1,0 +1,31 @@
+// Role assignments on a deploy scope that the broker did not create or delete.
+// Source: AzureActivity (Diagnostic settings of the subscription to Log Analytics).
+// Caller and receiving principal are separate: who wrote, and for whom.
+// Expected result: empty, except changes through the PIM path (see pim_administrators).
+let broker_id = '9e7f0b3c-2222-4c8d-8e22-000000000901';
+// Object IDs of the administrators who manage the platform through PIM; their changes are intended,
+// but are shown separately so that a second person can check them afterwards.
+let pim_administrators = dynamic([]);
+// The deploy scopes from policy.yaml (registrations); `authorization policy conditions` lists them.
+let deploy_scopes = dynamic([
+    '/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourcegroups/rg-permits',
+    '/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourcegroups/rg-cases',
+    '/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourcegroups/rg-shared',
+    '/subscriptions/0a1b2c3d-0000-4000-8000-000000000002/resourcegroups/rg-permits'
+]);
+AzureActivity
+| where TimeGenerated > ago(1d)
+| where OperationNameValue in~ (
+    'MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE',
+    'MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/DELETE')
+| where ActivityStatusValue =~ 'Success'
+| extend resource = tolower(_ResourceId)
+| mv-apply s = deploy_scopes to typeof(string) on (where resource startswith s | take 1)
+| extend
+    caller_id = tostring(parse_json(Claims)['http://schemas.microsoft.com/identity/claims/objectidentifier']),
+    request = parse_json(tostring(parse_json(tostring(Properties_d)).requestbody))
+| extend recipient = tostring(coalesce(request.Properties.PrincipalId, request.properties.principalId))
+| where caller_id != broker_id
+| extend finding = iff(caller_id in (pim_administrators), 'PIM path: check afterwards', 'outside the broker')
+| project TimeGenerated, finding, OperationNameValue, Caller, caller_id, recipient, scope = s,
+    resource, CorrelationId

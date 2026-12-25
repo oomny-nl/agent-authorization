@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Local secrets and runtime data: never commit
+.env
+secrets/
+data/
+*.pem
+*.key
+
+# Text output of make recording (a check, not a source)
+demo/recording.txt
+
+# OS
+.DS_Store
+
+# Terraform: providers and state stay local; the lock file is in git
+.terraform/
+*.tfstate
+*.tfstate.*

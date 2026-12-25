@@ -1,0 +1,18 @@
+# Allow list: only what the image needs. New files stay outside the build context by default.
+*
+
+!pyproject.toml
+!uv.lock
+!.python-version
+!README.md
+!src/
+!tests/
+!examples/
+!terraform/policy.json
+!terraform/policies/
+
+**/__pycache__/
+**/*.pyc
+**/.env*
+**/*.pem
+**/*.key

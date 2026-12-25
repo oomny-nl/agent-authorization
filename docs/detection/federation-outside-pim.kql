@@ -1,0 +1,97 @@
+// Every change to a federated identity credential (FIC) outside the PIM path.
+// Sources: AzureActivity for the write and the activation request (an ARM write on
+// roleAssignmentScheduleRequests, requestType SelfActivate, with role, principal, scope and duration
+// in the request body), and AuditLogs for the activation that only takes effect after approval.
+// The Azure Policy already denies every FIC outside the policy; this query also catches the changes
+// that succeeded through the PIM path itself, so that a second person checks them afterwards.
+// A write only counts as covered by a granted activation of the same person, of a role from
+// admin_roles, on a scope that contains the FIC, and within its duration.
+// Granted means: the request returned status Provisioned at once, or AuditLogs reports for the same
+// person, role and scope "Add member to role completed (PIM activation)" after the request. A
+// successful ARM write on the request alone is not an activation yet: the request can also return
+// PendingApproval, Denied or Failed (DESIGN §3.5 requires approval, A10).
+// The duration runs from the activation (the start from the request, or the moment of the AuditLogs
+// event) until that plus the requested duration, or until an earlier SelfDeactivate. The query does
+// not see a later extension or a shorter PIM maximum duration.
+// Every uncertainty ends in an alert, never in a missed change: if the responseBody, the AuditLogs
+// event or the role or scope in it is missing, nothing is covered, and every SelfDeactivate shortens
+// the duration, also a failed one.
+// Schema assumptions, not run against real data (THREAT_MODEL A7): request and response are in
+// Properties_d.requestbody and Properties_d.responseBody, with properties.requestType, principalId,
+// roleDefinitionId, scheduleInfo (startDateTime, expiration.duration) and status, as in the REST API
+// of roleAssignmentScheduleRequests; the scope is the part of _ResourceId before
+// /providers/Microsoft.Authorization/; in AuditLogs the activating person is in InitiatedBy.user.id
+// and TargetResources names the GUID of the role definition and the scope as an ARM ID (the scope
+// itself or an ID below it through /providers/Microsoft.Authorization/).
+// Check this once on an activation of your own, with and without approval.
+let admin_roles = dynamic(['8e3af657-a8ff-443c-a75c-2fe8c4bcb635']);  // Owner (DESIGN §3.5)
+let lookback = 1d;
+let writes = AzureActivity
+    | where TimeGenerated > ago(lookback)
+    | where OperationNameValue in~ (
+        'MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/FEDERATEDIDENTITYCREDENTIALS/WRITE',
+        'MICROSOFT.MANAGEDIDENTITY/USERASSIGNEDIDENTITIES/FEDERATEDIDENTITYCREDENTIALS/DELETE')
+    | extend caller_id = tostring(parse_json(Claims)['http://schemas.microsoft.com/identity/claims/objectidentifier'])
+    | extend resource = tolower(_ResourceId)
+    | project TimeGenerated, OperationNameValue, ActivityStatusValue, Caller, caller_id, resource,
+        CorrelationId;
+let schedule_requests = AzureActivity
+    | where TimeGenerated > ago(lookback + 1d)
+    | where OperationNameValue =~ 'MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTSCHEDULEREQUESTS/WRITE'
+    | where ActivityStatusValue =~ 'Success'
+    | extend p = parse_json(tostring(Properties_d))
+    | extend v = parse_json(tostring(p.requestbody)).properties
+    | extend request_status = tostring(parse_json(tostring(p.responseBody)).properties.status)
+    | extend
+        request_type = tostring(v.requestType),
+        caller_id = tolower(tostring(v.principalId)),
+        role = tolower(tostring(split(tostring(v.roleDefinitionId), '/')[-1])),
+        scope = tostring(split(tolower(_ResourceId), '/providers/microsoft.authorization/')[0]),
+        begins = todatetime(coalesce(tostring(v.scheduleInfo.startDateTime), tostring(TimeGenerated))),
+        requested_duration = tostring(v.scheduleInfo.expiration.duration)
+    | where role in (admin_roles);
+// ISO 8601 duration such as PT1H or PT30M; without a duration at most 1 hour applies (the PIM setting).
+let activation_requests = schedule_requests
+    | where request_type =~ 'SelfActivate'
+    | extend hours = toint(extract(@'(\d+)H', 1, requested_duration)), minutes = toint(extract(@'(\d+)M', 1, requested_duration))
+    | extend length = iff(isempty(requested_duration), 1h, coalesce(hours, 0) * 1h + coalesce(minutes, 0) * 1m)
+    | project caller_id, role, scope, begins, length, request_status, requested_at = TimeGenerated;
+let completed = AuditLogs
+    | where TimeGenerated > ago(lookback + 1d)
+    | where OperationName =~ 'Add member to role completed (PIM activation)'
+    | extend caller_id = tolower(tostring(InitiatedBy.user.id)), target = tolower(tostring(TargetResources))
+    // Every ARM ID in TargetResources, shortened to its scope; only an equal scope counts, not a
+    // scope that merely starts with the same text (rg-prod against rg-prod-other).
+    | extend scopes = extract_all(@'(/subscriptions/[^"\s,\]]+)', target)
+    | mv-expand target_scope = scopes to typeof(string)
+    // A role definition ID is often under the subscription, also for an activation on an RG.
+    | where target_scope !contains '/providers/microsoft.authorization/roledefinitions/'
+    | extend target_scope = tostring(split(target_scope, '/providers/microsoft.authorization/')[0])
+    | project caller_id, target, target_scope, active_at = TimeGenerated;
+let approved = activation_requests
+    | where request_status !~ 'Provisioned'
+    | join kind=inner completed on caller_id
+    | where active_at >= requested_at and target contains role and target_scope == scope
+    // Every completion belongs to the last request before it, not to an earlier denied request.
+    | summarize arg_max(requested_at, length) by caller_id, role, scope, active_at
+    | project caller_id, role, scope, begins = active_at, ends = active_at + length;
+let activations = union
+    (activation_requests | where request_status =~ 'Provisioned' | project caller_id, role, scope, begins, ends = begins + length),
+    approved;
+let deactivations = schedule_requests
+    | where request_type =~ 'SelfDeactivate'
+    | project caller_id, role, scope, stopped_at = TimeGenerated;
+let periods = activations
+    | join kind=leftouter deactivations on caller_id, role, scope
+    | extend stopped_at = iff(stopped_at between (begins .. ends), stopped_at, ends)
+    | summarize ends = min(stopped_at) by caller_id, role, scope, begins;
+writes
+| extend caller_l = tolower(caller_id)
+| join kind=leftouter (periods | extend caller_l = caller_id) on caller_l
+| summarize covered = countif(isnotempty(scope)
+        and resource startswith strcat(scope, '/') and TimeGenerated between (begins .. ends))
+    by TimeGenerated, OperationNameValue, ActivityStatusValue, Caller, caller_id, resource,
+    CorrelationId
+| where covered == 0
+// A denied attempt (Policy, RBAC) stays in the result: that is a signal too.
+| order by TimeGenerated desc

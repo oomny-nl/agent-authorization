@@ -1,0 +1,184 @@
+{
+  "identities_rg": {
+    "id": "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-identities",
+    "name": "rg-identities"
+  },
+  "broker": {
+    "name": "id-broker",
+    "rg": {
+      "id": "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-broker",
+      "name": "rg-broker"
+    }
+  },
+  "work_identities": [
+    "id-cases-deploy",
+    "id-permits-deploy",
+    "id-permits-read",
+    "id-permits-test"
+  ],
+  "federations": {
+    "id-cases-deploy": {
+      "issuer": "https://token.actions.githubusercontent.com",
+      "subject": "repo:lindevoort@4242001/case-portal@7002:environment:production:job_workflow_ref:lindevoort/platform/.github/workflows/deploy.yml@refs/heads/main"
+    },
+    "id-permits-deploy": {
+      "issuer": "https://token.actions.githubusercontent.com",
+      "subject": "repo:lindevoort@4242001/permits-api@7001:environment:production:job_workflow_ref:lindevoort/platform/.github/workflows/deploy.yml@refs/heads/main"
+    },
+    "id-permits-read": {
+      "issuer": "https://token.actions.githubusercontent.com",
+      "subject": "repo:lindevoort@4242001/permits-api@7001:pull_request:job_workflow_ref:lindevoort/platform/.github/workflows/plan.yml@refs/heads/main"
+    },
+    "id-permits-test": {
+      "issuer": "https://token.actions.githubusercontent.com",
+      "subject": "repo:lindevoort@4242001/permits-api@7001:environment:test:job_workflow_ref:lindevoort/platform/.github/workflows/deploy.yml@refs/heads/main"
+    }
+  },
+  "broker_assignments": {
+    "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-cases": {
+      "write": [
+        {
+          "roles": [
+            "6c2f8a14-3b5d-4e7a-9f10-2a4b6c8d0e01"
+          ],
+          "principals": [
+            "9e7f0b3c-2222-4c8d-8e22-000000000203"
+          ]
+        }
+      ],
+      "delete": [
+        {
+          "roles": [
+            "6c2f8a14-3b5d-4e7a-9f10-2a4b6c8d0e01"
+          ],
+          "principals": [
+            "9e7f0b3c-2222-4c8d-8e22-000000000203"
+          ]
+        }
+      ]
+    },
+    "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-permits": {
+      "write": [
+        {
+          "roles": [
+            "6c2f8a14-3b5d-4e7a-9f10-2a4b6c8d0e01",
+            "8311e382-0749-4cb8-b61a-304f252e45ec"
+          ],
+          "principals": [
+            "9e7f0b3c-2222-4c8d-8e22-000000000103"
+          ]
+        }
+      ],
+      "delete": [
+        {
+          "roles": [
+            "6c2f8a14-3b5d-4e7a-9f10-2a4b6c8d0e01",
+            "8311e382-0749-4cb8-b61a-304f252e45ec"
+          ],
+          "principals": [
+            "9e7f0b3c-2222-4c8d-8e22-000000000103"
+          ]
+        }
+      ]
+    },
+    "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-shared/providers/Microsoft.ContainerRegistry/registries/acrlindevoort": {
+      "write": [
+        {
+          "roles": [
+            "6c2f8a14-3b5d-4e7a-9f10-2a4b6c8d0e01",
+            "8311e382-0749-4cb8-b61a-304f252e45ec"
+          ],
+          "principals": [
+            "9e7f0b3c-2222-4c8d-8e22-000000000103"
+          ]
+        }
+      ],
+      "delete": [
+        {
+          "roles": [
+            "6c2f8a14-3b5d-4e7a-9f10-2a4b6c8d0e01",
+            "8311e382-0749-4cb8-b61a-304f252e45ec"
+          ],
+          "principals": [
+            "9e7f0b3c-2222-4c8d-8e22-000000000103"
+          ]
+        }
+      ]
+    },
+    "/subscriptions/0a1b2c3d-0000-4000-8000-000000000002/resourceGroups/rg-permits": {
+      "write": [
+        {
+          "roles": [
+            "6c2f8a14-3b5d-4e7a-9f10-2a4b6c8d0e01"
+          ],
+          "principals": [
+            "9e7f0b3c-2222-4c8d-8e22-000000000102"
+          ]
+        }
+      ],
+      "delete": [
+        {
+          "roles": [
+            "6c2f8a14-3b5d-4e7a-9f10-2a4b6c8d0e01"
+          ],
+          "principals": [
+            "9e7f0b3c-2222-4c8d-8e22-000000000102"
+          ]
+        }
+      ]
+    }
+  },
+  "allowed_federations": [
+    "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourcegroups/rg-identities/providers/microsoft.managedidentity/userassignedidentities/id-cases-deploy|https://token.actions.githubusercontent.com|repo:lindevoort@4242001/case-portal@7002:environment:production:job_workflow_ref:lindevoort/platform/.github/workflows/deploy.yml@refs/heads/main",
+    "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourcegroups/rg-identities/providers/microsoft.managedidentity/userassignedidentities/id-permits-deploy|https://token.actions.githubusercontent.com|repo:lindevoort@4242001/permits-api@7001:environment:production:job_workflow_ref:lindevoort/platform/.github/workflows/deploy.yml@refs/heads/main",
+    "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourcegroups/rg-identities/providers/microsoft.managedidentity/userassignedidentities/id-permits-read|https://token.actions.githubusercontent.com|repo:lindevoort@4242001/permits-api@7001:pull_request:job_workflow_ref:lindevoort/platform/.github/workflows/plan.yml@refs/heads/main",
+    "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourcegroups/rg-identities/providers/microsoft.managedidentity/userassignedidentities/id-permits-test|https://token.actions.githubusercontent.com|repo:lindevoort@4242001/permits-api@7001:environment:test:job_workflow_ref:lindevoort/platform/.github/workflows/deploy.yml@refs/heads/main"
+  ],
+  "azure_policy": {
+    "fic": [
+      "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001",
+      "/subscriptions/0a1b2c3d-0000-4000-8000-000000000002"
+    ],
+    "types": [
+      "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-identities",
+      "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001/resourceGroups/rg-broker"
+    ],
+    "allowed_types": [
+      "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials"
+    ]
+  },
+  "roles": [
+    {
+      "name": "Deployment Contributor",
+      "id": "6c2f8a14-3b5d-4e7a-9f10-2a4b6c8d0e01",
+      "actions": [
+        "*"
+      ],
+      "not_actions": [
+        "Microsoft.Authorization/*/Delete",
+        "Microsoft.Authorization/*/Write",
+        "Microsoft.Authorization/elevateAccess/Action",
+        "Microsoft.Blueprint/blueprintAssignments/write",
+        "Microsoft.Blueprint/blueprintAssignments/delete",
+        "Microsoft.Compute/galleries/share/action",
+        "Microsoft.Purview/consents/write",
+        "Microsoft.Purview/consents/delete",
+        "Microsoft.Resources/deploymentStacks/manageDenySetting/action",
+        "Microsoft.Subscription/cancel/action",
+        "Microsoft.Subscription/enable/action",
+        "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials/write",
+        "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials/delete"
+      ],
+      "data_actions": []
+    }
+  ],
+  "subscriptions": [
+    "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001",
+    "/subscriptions/0a1b2c3d-0000-4000-8000-000000000002"
+  ],
+  "broker_subscriptions": [
+    "/subscriptions/0a1b2c3d-0000-4000-8000-000000000001",
+    "/subscriptions/0a1b2c3d-0000-4000-8000-000000000002"
+  ]
+}
