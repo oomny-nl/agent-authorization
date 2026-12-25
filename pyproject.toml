@@ -7,13 +7,13 @@ license = "EUPL-1.2"
 authors = [{ name = "Michael Owen Meijer", email = "michael@oomny.nl" }]
 requires-python = ">=3.13,<3.14"
 dependencies = [
-    "fastapi==0.168.0",
-    "uvicorn==0.57.0",
-    "httpx==0.28.1",
+    "fastapi==0.168.4",
+    "uvicorn==0.58.0",
+    "httpx==0.29.0",
     "pyjwt[crypto]==2.15.1",
     "cryptography==51.0.1",
     "pydantic==2.14.4",
-    "pyyaml==6.0.4",
+    "pyyaml==6.0.5",
     "rich==15.0.0",
 ]
 
@@ -23,8 +23,8 @@ authorization = "authorization.cli:main"
 [dependency-groups]
 dev = [
     "pytest==9.2.0",
-    "ruff==0.17.7",
-    "ty==1.4.0",
+    "ruff==0.17.8",
+    "ty==1.5.0",
 ]
 
 [build-system]
